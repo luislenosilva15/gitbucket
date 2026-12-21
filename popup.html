@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <h1>Bitbucket estilo GitHub</h1>
+  <label class="row">
+    <span>Abrir a tela GitHub automaticamente</span>
+    <input type="checkbox" id="auto">
+  </label>
+  <p class="hint">Vale para a lista de PRs, Conversation, Commits e Files changed. Com a tela fechada, o diff do Bitbucket continua com as cores do GitHub.</p>
+  <hr class="divider">
+  <button type="button" class="collect" id="collect">Coletar dados desta página</button>
+  <p class="hint" id="collect-status">Abra a aba Overview do PR, role até o fim e clique para baixar o JSON.</p>
+  <script src="popup.js"></script>
+</body>
+</html>

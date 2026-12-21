@@ -1,0 +1,60 @@
+{
+  "manifest_version": 3,
+  "name": "Bitbucket diff estilo GitHub",
+  "version": "2.0.0",
+  "description": "Mostra o diff dos pull requests do Bitbucket com a tela Files changed do GitHub.",
+  "permissions": [
+    "storage"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://bitbucket.org/*"
+      ],
+      "css": [
+        "src/restyle.css"
+      ],
+      "js": [
+        "src/restyle.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://bitbucket.org/*"
+      ],
+      "js": [
+        "vendor/highlight.min.js",
+        "src/icons.js",
+        "src/api.js",
+        "src/diff-parser.js",
+        "src/syntax.js",
+        "src/people.js",
+        "src/comment-actions.js",
+        "src/threads.js",
+        "src/file-view.js",
+        "src/conversation.js",
+        "src/commits-view.js",
+        "src/pr-list.js",
+        "src/app.js",
+        "src/collector.js",
+        "src/main.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "src/viewer.css"
+      ],
+      "matches": [
+        "https://bitbucket.org/*"
+      ]
+    }
+  ],
+  "action": {
+    "default_title": "Bitbucket diff estilo GitHub",
+    "default_popup": "popup.html"
+  }
+}

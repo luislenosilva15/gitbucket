@@ -1,0 +1,133 @@
+html[data-gh-diff="on"] .bitkit-diff-wrapper-diff {
+  --ghd-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --ghd-fg: #1f2328;
+  --ghd-fg-muted: #59636e;
+  --ghd-canvas: #ffffff;
+  --ghd-empty: #f6f8fa;
+  --ghd-accent: #0969da;
+  --ghd-add-line: #dafbe1;
+  --ghd-add-num: #aceebb;
+  --ghd-add-word: #aceebb;
+  --ghd-del-line: #ffebe9;
+  --ghd-del-num: #ffcecb;
+  --ghd-del-word: #ffcecb;
+  --ghd-hunk-line: #ddf4ff;
+  --ghd-hunk-num: #b6e3ff;
+  background-color: var(--ghd-canvas) !important;
+  tab-size: 8 !important;
+}
+
+html[data-gh-diff="on"][data-color-mode="dark"] .bitkit-diff-wrapper-diff {
+  --ghd-fg: #f0f6fc;
+  --ghd-fg-muted: #9198a1;
+  --ghd-canvas: #0d1117;
+  --ghd-empty: #151b23;
+  --ghd-accent: #1f6feb;
+  --ghd-add-line: #2ea04326;
+  --ghd-add-num: #3fb9504d;
+  --ghd-add-word: #2ea04366;
+  --ghd-del-line: #f8514926;
+  --ghd-del-num: #f851494d;
+  --ghd-del-word: #f8514966;
+  --ghd-hunk-line: #388bfd1a;
+  --ghd-hunk-num: #388bfd66;
+}
+
+html[data-gh-diff="on"] .bitkit-diff-wrapper-diff .code-component,
+html[data-gh-diff="on"] .bitkit-diff-wrapper-diff .code-component *,
+html[data-gh-diff="on"] .bitkit-diff-wrapper-diff .line-numbers,
+html[data-gh-diff="on"] .bitkit-diff-wrapper-diff .line-numbers * {
+  font-family: var(--ghd-mono) !important;
+  font-size: 12px !important;
+  line-height: 20px !important;
+  font-variant-ligatures: none;
+}
+
+html[data-gh-diff="on"] .bitkit-diff-wrapper-diff .code-component {
+  color: var(--ghd-fg) !important;
+}
+
+html[data-gh-diff="on"] .bitkit-diff-wrapper-diff .line-wrapper {
+  background-color: var(--ghd-canvas) !important;
+}
+
+html[data-gh-diff="on"] .bitkit-diff-wrapper-diff .line-wrapper.type-add {
+  background-color: var(--ghd-add-line) !important;
+}
+
+html[data-gh-diff="on"] .bitkit-diff-wrapper-diff .line-wrapper:is(.type-del, .type-remove, .type-removed, .type-delete) {
+  background-color: var(--ghd-del-line) !important;
+}
+
+html[data-gh-diff="on"] .bitkit-diff-wrapper-diff .line-wrapper.type-empty,
+html[data-gh-diff="on"] .bitkit-diff-wrapper-diff .line-wrapper.type-empty .line-numbers {
+  background-color: var(--ghd-empty) !important;
+}
+
+html[data-gh-diff="on"] .bitkit-diff-wrapper-diff .line-numbers {
+  background-color: var(--ghd-canvas) !important;
+  color: var(--ghd-fg-muted) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+html[data-gh-diff="on"] .bitkit-diff-wrapper-diff .line-numbers a {
+  color: inherit !important;
+}
+
+html[data-gh-diff="on"] .bitkit-diff-wrapper-diff .line-numbers.added-color {
+  background-color: var(--ghd-add-num) !important;
+  color: var(--ghd-fg) !important;
+}
+
+html[data-gh-diff="on"] .bitkit-diff-wrapper-diff .line-numbers:is(.removed-color, .deleted-color, .remove-color, .delete-color) {
+  background-color: var(--ghd-del-num) !important;
+  color: var(--ghd-fg) !important;
+}
+
+html[data-gh-diff="on"] .bitkit-diff-wrapper-diff [data-ghd-word="add"] {
+  background-color: var(--ghd-add-word) !important;
+  border-radius: 0.2em !important;
+  text-decoration: none !important;
+}
+
+html[data-gh-diff="on"] .bitkit-diff-wrapper-diff [data-ghd-word="del"] {
+  background-color: var(--ghd-del-word) !important;
+  border-radius: 0.2em !important;
+  text-decoration: none !important;
+}
+
+html[data-gh-diff="on"] .bitkit-diff-wrapper-diff .chunk-heading-wrapper {
+  background-color: var(--ghd-hunk-line) !important;
+  color: var(--ghd-fg-muted) !important;
+  font-family: var(--ghd-mono) !important;
+  font-size: 12px !important;
+  line-height: 20px !important;
+  border: 0 !important;
+}
+
+html[data-gh-diff="on"] .bitkit-diff-wrapper-diff .chunk-heading-wrapper :is(.chunk-heading, .chunk-heading-middle, .chunk-heading-middle *, .chunk-heading *) {
+  background-color: transparent !important;
+  color: var(--ghd-fg-muted) !important;
+  font-family: var(--ghd-mono) !important;
+  font-size: 12px !important;
+}
+
+html[data-gh-diff="on"] .bitkit-diff-wrapper-diff .show-more-lines-button {
+  background-color: var(--ghd-hunk-num) !important;
+  color: var(--ghd-fg-muted) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+html[data-gh-diff="on"] .bitkit-diff-wrapper-diff .show-more-lines-button:hover {
+  background-color: var(--ghd-accent) !important;
+  color: #ffffff !important;
+}
+
+html[data-gh-diff="on"] .bitkit-diff-wrapper-diff .add-comment-button {
+  background-color: var(--ghd-accent) !important;
+  color: #ffffff !important;
+  border-radius: 6px !important;
+}
