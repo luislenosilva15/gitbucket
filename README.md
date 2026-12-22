@@ -21,6 +21,8 @@ A extensão roda em `https://bitbucket.org/*` e usa a API interna do Bitbucket (
 - Menções `@usuário` com autocomplete (membros do workspace e reviewers recomendados).
 - Caixa de merge: checks de CI, situação dos reviews e das tasks, escolha da estratégia de merge e confirmação.
 - Approve / Remove approval / Request changes / Remove change request, e fechar (decline) o PR.
+- Anexos do PR embaixo da descrição, com player para vídeos e prévia para imagens. Vídeos tocam pelo mp4 que o Bitbucket gera.
+- **Upload video**: abre o seletor de arquivos e envia o vídeo como anexo nativo do PR (Atlassian Media API + `bulk_attachments`), visível também na tela do Bitbucket. O token vem do mesmo endpoint que a página do Bitbucket usa (`media-authorization`).
 - Sidebar: editar reviewers (até 15) e criar, resolver e apagar tasks.
 
 ### Commits
@@ -41,6 +43,7 @@ A extensão roda em `https://bitbucket.org/*` e usa a API interna do Bitbucket (
 - No popup da extensão:
   - liga ou desliga a abertura automática;
   - **Coletar dados desta página**: baixa um JSON com as respostas da API, um resumo do DOM e as chamadas de rede da página do PR. Serve para depurar e mapear o que o Bitbucket expõe.
+  - **Gravar upload de anexo**: grava as requisições `fetch`/XHR da página (com tokens, cookies e headers sensíveis removidos) enquanto você usa a interface original do Bitbucket. A aba é recarregada ao começar, para pegar também as chamadas do carregamento. Ao parar, baixa um JSON com essas requisições, a descrição e os últimos comentários do PR e trechos de configuração embutidos na página. Serve para mapear endpoints internos, como o de anexos.
 
 ## Instalação (modo desenvolvedor)
 
@@ -69,6 +72,7 @@ Não tem etapa de build: os arquivos são carregados direto.
 | `src/people.js` | Usuários e menções `@` |
 | `src/icons.js` | Ícones no estilo Octicons |
 | `src/restyle.js` / `.css` | Cores do GitHub no diff nativo do Bitbucket |
-| `src/collector.js` | Coleta de dados para depuração |
+| `src/collector.js` | Coleta de dados e controle do gravador de rede |
+| `src/net-recorder.js` | Gravador de `fetch`/XHR, roda no contexto da página (`world: MAIN`) |
 | `popup.*` | Popup da extensão |
 | `vendor/highlight.min.js` | highlight.js (veja `vendor/highlight-LICENSE`) |

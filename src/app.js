@@ -180,7 +180,9 @@ GHD.app = (() => {
         state.collapsed = state.viewed;
       }
       fileView.attachComments(target.files, comments);
+      target.attachments = { loading: true, items: [] };
       renderPage();
+      loadAttachments(target);
     } catch (failure) {
       if (page !== target) return;
       target.error = failure;
@@ -322,6 +324,16 @@ GHD.app = (() => {
     ].join('');
   }
 
+  async function loadAttachments(target) {
+    try {
+      const { items, auth } = await api.attachments(target.pr);
+      target.attachments = { items, auth };
+    } catch (failure) {
+      target.attachments = { items: [], error: failure.message };
+    }
+    if (page === target && page.tab === 'conversation') renderTabBody();
+  }
+
   function tabContext() {
     return {
       ...context(),
@@ -330,6 +342,7 @@ GHD.app = (() => {
       commentCreated: (created) => registerComment(created, false),
       flash,
       reload: () => load(page),
+      reloadAttachments: () => loadAttachments(page),
       openFile: (path) => {
         switchTab('files');
         const state = page.files.find((candidate) => [candidate.file.path, candidate.file.newPath, candidate.file.oldPath].includes(path));

@@ -124,7 +124,7 @@ GHD.conversation = (() => {
     return sameUser(user, page.info.author) ? '<span class="Label timeline-comment-label">Author</span>' : '';
   }
 
-  function timelineComment(page, item, { action = 'commented', body } = {}) {
+  function timelineComment(page, item, { action = 'commented', body, footer = '' } = {}) {
     const id = item.id ?? 'description';
     if (item.id) GHD.commentRegistry.set(item.id, item);
     const mine = sameUser(item.user, page.user);
@@ -135,6 +135,52 @@ GHD.conversation = (() => {
         <div class="timeline-comment-actions">${commentHeaderLabels(page, item.user)}${GHD.commentActions.kebab(id)}</div>
       </div>
       <div class="comment-body markdown-body" data-comment-body="${id}">${html}</div>
+      ${footer}
+    </div>`;
+  }
+
+  function attachmentItemHtml(item, auth) {
+    const name = item.details.name ?? 'attachment';
+    const type = item.details.mimeType ?? '';
+    const url = auth ? GHD.api.mediaFileUrl(auth, item.uuid) : '#';
+    const download = auth ? GHD.api.mediaFileUrl(auth, item.uuid, { download: true }) : '#';
+    const artifacts = item.details.artifacts ?? {};
+    const ready = (key) => (artifacts[key]?.processingStatus === 'succeeded' ? artifacts[key].url : null);
+    let preview = '';
+    if (auth && type.startsWith('video/')) {
+      // Bitbucket transcodes uploads to mp4; the original (often .mov) may not play in Chrome.
+      const mp4 = ready('video_hd.mp4') ?? ready('video.mp4');
+      const poster = ready('poster_hd.jpg') ?? ready('poster.jpg');
+      const src = mp4 ? GHD.api.mediaArtifactUrl(auth, mp4) : url;
+      const posterAttr = poster ? ` poster="${esc(GHD.api.mediaArtifactUrl(auth, poster))}"` : '';
+      preview = `<video class="attachment-video" controls preload="metadata"${posterAttr} src="${esc(src)}"></video>`;
+      if (!mp4 && item.details.processingStatus === 'pending') preview += '<p class="color-fg-muted attachments-status">Bitbucket is still processing this video.</p>';
+    }
+    else if (auth && type.startsWith('image/')) preview = `<img class="attachment-image" src="${esc(url)}" alt="${esc(name)}">`;
+    return `<li class="attachment">
+      ${preview}
+      <div class="attachment-meta">
+        <a class="Link--primary" href="${esc(download)}" target="_blank" rel="noopener">${icons('file', 14)} ${esc(name)}</a>
+        <span class="color-fg-muted">${esc(item.uploaded_by?.display_name ?? '')} · ${time(item.created_on)}</span>
+      </div>
+    </li>`;
+  }
+
+  function attachmentsHtml(page) {
+    const state = page.attachments ?? { items: [] };
+    const busy = page.conv?.uploading;
+    const button = page.info.state === 'OPEN'
+      ? `<button type="button" class="btn btn-sm" data-action="upload-video"${busy ? ' disabled' : ''}>${icons('device-camera-video')} ${busy ? esc(busy) : 'Upload video'}</button>`
+      : '';
+    let body = '';
+    if (state.loading) body = '<p class="color-fg-muted attachments-status">Loading attachments…</p>';
+    else if (state.error) body = `<p class="color-fg-muted attachments-status">Could not load attachments: ${esc(state.error)}</p>`;
+    else if (state.items.length) body = `<ul class="attachments-list">${state.items.map((item) => attachmentItemHtml(item, state.auth)).join('')}</ul>`;
+    if (!body && !button) return '';
+    return `<div class="description-attachments">
+      ${state.items.length ? `<h4 class="attachments-title">Attachments (${state.items.length})</h4>` : ''}
+      ${body}
+      ${button}
     </div>`;
   }
 
@@ -144,8 +190,40 @@ GHD.conversation = (() => {
     const body = description.trim() ? description : '<p class="no-description">No description provided.</p>';
     return `<div class="timeline-comment-wrapper">
       ${avatar(info.author, 40, 'timeline-comment-avatar')}
-      ${timelineComment(page, { user: info.author, created_on: info.created_on, links: info.links }, { body })}
+      ${timelineComment(page, { user: info.author, created_on: info.created_on, links: info.links }, { body, footer: attachmentsHtml(page) })}
     </div>`;
+  }
+
+  function pickVideo(page, ctx) {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'video/*';
+    input.addEventListener('change', () => {
+      const [file] = input.files;
+      if (file) uploadVideo(page, file, ctx);
+    }, { once: true });
+    input.click();
+  }
+
+  async function uploadVideo(page, file, ctx) {
+    const conv = ensureState(page);
+    const sizeMb = (file.size / 1024 / 1024).toFixed(1);
+    conv.uploading = `Uploading ${sizeMb} MB…`;
+    ctx.rerender();
+    try {
+      await GHD.api.uploadAttachment(page.pr, file, (fraction) => {
+        conv.uploading = `Uploading ${Math.round(fraction * 100)}% of ${sizeMb} MB…`;
+        ctx.rerender();
+      });
+      ctx.flash('Video attached to the pull request.');
+      conv.uploading = '';
+      await ctx.reloadAttachments();
+    } catch (failure) {
+      ctx.flash(`Could not upload the video: ${failure.message}`);
+    } finally {
+      conv.uploading = '';
+      ctx.rerender();
+    }
   }
 
   function badgeItem(icon, badgeClass, content, condensed = false) {
@@ -773,6 +851,7 @@ GHD.conversation = (() => {
       } else openReviewerMenu(page, ctx);
       return;
     }
+    if (action === 'upload-video') return pickVideo(page, ctx);
     if (action === 'toggle-reviewer') return toggleReviewer(page, control.dataset.uuid, ctx);
     if (action === 'task-form') {
       conv.taskForm = !conv.taskForm;

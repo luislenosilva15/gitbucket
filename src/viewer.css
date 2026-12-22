@@ -1450,6 +1450,56 @@ button {
   max-width: 100%;
 }
 
+.description-attachments {
+  padding: 0 16px 16px;
+}
+
+.attachments-title {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.attachments-status {
+  margin: 0 0 8px;
+}
+
+.attachments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.attachment-video,
+.attachment-image {
+  display: block;
+  max-width: 100%;
+  max-height: 480px;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+}
+
+.attachment-video {
+  background: #000;
+}
+
+.attachment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.description-attachments .btn svg,
+.attachment-meta svg {
+  vertical-align: text-bottom;
+}
+
 .blankslate {
   display: flex;
   flex-direction: column;

@@ -11,6 +11,16 @@
       "matches": [
         "https://bitbucket.org/*"
       ],
+      "js": [
+        "src/net-recorder.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://bitbucket.org/*"
+      ],
       "css": [
         "src/restyle.css"
       ],

@@ -19,12 +19,13 @@ GHD.api = (() => {
       headers['X-CSRFToken'] = csrfToken();
       headers['X-Requested-With'] = 'XMLHttpRequest';
     }
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const isForm = body instanceof FormData;
+    if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
     const response = await fetch(localize(url), {
       method,
       headers,
       credentials: 'include',
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || isForm ? body : JSON.stringify(body),
     });
     if (!response.ok) {
       let detail = '';
@@ -49,6 +50,107 @@ GHD.api = (() => {
       next = page.next;
     }
     return values;
+  }
+
+  // Atlassian Media API, used by Bitbucket for PR attachments.
+  const MEDIA = 'https://api.media.atlassian.com';
+  const CHUNK_SIZE = 5 * 1024 * 1024;
+
+  // Same call Bitbucket's own page makes: returns a short-lived token for the repository's media collection.
+  async function mediaAuth(pr) {
+    const data = await getJson(`/!api/internal/repositories/${pr.ws}/${pr.repo}/media-authorization/`);
+    const provider = data?.authProvider ?? {};
+    if (!provider.token || !provider.clientId || !data?.collectionName) {
+      throw new Error('Bitbucket did not return media credentials for this repository.');
+    }
+    return { token: provider.token, clientId: provider.clientId, baseUrl: provider.baseUrl || MEDIA, collection: data.collectionName };
+  }
+
+  async function mediaRequest(auth, path, { method = 'GET', body, json = true } = {}) {
+    const headers = { Authorization: `Bearer ${auth.token}`, 'X-Client-Id': auth.clientId };
+    if (json && body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      headers.Accept = 'application/json';
+    }
+    const response = await fetch(`${auth.baseUrl ?? MEDIA}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : json ? JSON.stringify(body) : body,
+    });
+    if (!response.ok) {
+      let detail = '';
+      try {
+        detail = (await response.json())?.error?.title ?? '';
+      } catch {}
+      throw new Error(detail || `Media API returned ${response.status}`);
+    }
+    const text = await response.text();
+    return text ? JSON.parse(text) : null;
+  }
+
+  async function sha256Hex(blob) {
+    const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+    return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function uploadAttachment(pr, file, onProgress = () => {}) {
+    const auth = await mediaAuth(pr);
+    const fileId = crypto.randomUUID();
+    const occurrenceKey = crypto.randomUUID();
+    const created = await mediaRequest(auth, '/upload/createWithFiles?hashAlgorithm=sha256', {
+      method: 'POST',
+      body: { descriptors: [{ fileId, occurrenceKey, collection: auth.collection, size: file.size }] },
+    });
+    const uploadId = created.data.created[0].uploadId;
+
+    const chunks = [];
+    const total = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
+    for (let index = 0; index < total; index += 1) {
+      const blob = file.slice(index * CHUNK_SIZE, (index + 1) * CHUNK_SIZE);
+      const name = `sha256-${await sha256Hex(blob)}-${blob.size}`;
+      await mediaRequest(auth, `/chunk/${name}?partNumber=${index + 1}&uploadId=${uploadId}`, { method: 'PUT', body: blob, json: false });
+      chunks.push(name);
+      onProgress((index + 1) / total);
+    }
+    await mediaRequest(auth, `/upload/${uploadId}/chunks`, { method: 'PUT', body: { chunks, offset: 0 } });
+    const query = new URLSearchParams({ collection: auth.collection, occurrenceKey, replaceFileId: fileId });
+    await mediaRequest(auth, `/file/upload?${query}`, {
+      method: 'POST',
+      body: { uploadId, name: file.name, mimeType: file.type || 'application/octet-stream', conditions: { size: file.size } },
+    });
+    await request(`/!api/internal/repositories/${pr.ws}/${pr.repo}/pullrequests/${pr.id}/bulk_attachments/`, {
+      method: 'POST',
+      body: [{ media_id: fileId }],
+    });
+    return fileId;
+  }
+
+  async function attachments(pr) {
+    const fields = 'values.uuid,values.metadata,values.description,values.created_on,values.uploaded_by';
+    const list = await getJson(`/!api/internal/repositories/${pr.ws}/${pr.repo}/pullrequests/${pr.id}/attachments?fields=${encodeURIComponent(fields)}&pagelen=100`);
+    const values = list.values ?? [];
+    if (!values.length) return { items: [], auth: null };
+    const auth = await mediaAuth(pr);
+    const details = await mediaRequest(auth, '/items', {
+      method: 'POST',
+      body: { descriptors: values.map((item) => ({ type: 'file', id: item.uuid, collection: auth.collection })) },
+    });
+    const byId = new Map((details?.data?.items ?? []).map((item) => [item.id, item.details]));
+    const items = values.map((item) => ({ ...item, details: byId.get(item.uuid) ?? {} }));
+    return { items, auth };
+  }
+
+  function mediaQuery(auth, extra = {}) {
+    return new URLSearchParams({ client: auth.clientId, token: auth.token, collection: auth.collection, 'max-age': '3600', ...extra });
+  }
+
+  function mediaFileUrl(auth, id, { download = false } = {}) {
+    return `${auth.baseUrl ?? MEDIA}/file/${id}/binary?${mediaQuery(auth, download ? { dl: 'true' } : {})}`;
+  }
+
+  // Artifact paths come from /items details, e.g. /file/<id>/artifact/video_640.mp4/binary (Bitbucket converts videos to mp4).
+  function mediaArtifactUrl(auth, path) {
+    return `${auth.baseUrl ?? MEDIA}${path}?${mediaQuery(auth)}`;
   }
 
   const encodePath = (path) => path.split('/').map(encodeURIComponent).join('/');
@@ -91,6 +193,10 @@ GHD.api = (() => {
     fileContent: (pr, commit, path) => getText(`${base(pr)}/src/${commit}/${encodePath(path)}`),
     addComment: async (pr, body) => (await request(`${pullBase(pr)}/comments`, { method: 'POST', body })).json(),
     approve: (pr) => request(`${pullBase(pr)}/approve`, { method: 'POST' }),
+    uploadAttachment,
+    attachments,
+    mediaFileUrl,
+    mediaArtifactUrl,
     requestChanges: (pr) => request(`${pullBase(pr)}/request-changes`, { method: 'POST' }),
   };
 })();
